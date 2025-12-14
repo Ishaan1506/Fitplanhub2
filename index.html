@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>FitPlanHub</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f4f4;
+      padding: 20px;
+    }
+    .box {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+    }
+    input, textarea, select, button {
+      display: block;
+      margin: 8px 0;
+      padding: 8px;
+      width: 100%;
+    }
+    button {
+      background: #28a745;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #218838;
+    }
+    .plan {
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🏋️ FitPlanHub</h1>
+
+<!-- AUTH SECTION -->
+<div class="box">
+  <h3>Signup</h3>
+  <input id="sname" placeholder="Name">
+  <input id="semail" placeholder="Email">
+  <input id="spassword" type="password" placeholder="Password">
+  <select id="srole">
+    <option value="user">User</option>
+    <option value="trainer">Trainer</option>
+  </select>
+  <button onclick="signup()">Signup</button>
+</div>
+
+<div class="box">
+  <h3>Login</h3>
+  <input id="lemail" placeholder="Email">
+  <input id="lpassword" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- TRAINER DASHBOARD -->
+<div class="box" id="trainerBox" style="display:none">
+  <h3>Create Fitness Plan (Trainer)</h3>
+  <input id="title" placeholder="Plan Title">
+  <textarea id="description" placeholder="Description"></textarea>
+  <input id="price" placeholder="Price">
+  <input id="duration" placeholder="Duration">
+  <button onclick="createPlan()">Create Plan</button>
+</div>
+
+<!-- PLANS -->
+<div class="box">
+  <h3>Available Plans</h3>
+  <div id="plans"></div>
+</div>
+
+<script>
+const API = "http://localhost:5000/api";
+let role = "";
+
+function signup() {
+  fetch(API + "/auth/signup", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      name: sname.value,
+      email: semail.value,
+      password: spassword.value,
+      role: srole.value
+    })
+  }).then(() => alert("Signup Successful"));
+}
+
+function login() {
+  fetch(API + "/auth/login", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      email: lemail.value,
+      password: lpassword.value
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    localStorage.setItem("token", data.token);
+    role = data.role;
+    if (role === "trainer") {
+      trainerBox.style.display = "block";
+    }
+    loadPlans();
+    alert("Login Successful");
+  });
+}
+
+function createPlan() {
+  fetch(API + "/plans", {
+    method: "POST",
+    headers: {
+      "Content-Type":"application/json",
+      "Authorization": localStorage.getItem("token")
+    },
+    body: JSON.stringify({
+      title: title.value,
+      description: description.value,
+      price: price.value,
+      duration: duration.value
+    })
+  }).then(() => {
+    alert("Plan Created");
+    loadPlans();
+  });
+}
+
+function subscribe(planId) {
+  fetch(API + "/plans/subscribe/" + planId, {
+    method: "POST",
+    headers: {
+      "Authorization": localStorage.getItem("token")
+    }
+  }).then(() => alert("Subscribed Successfully"));
+}
+
+function loadPlans() {
+  fetch(API + "/plans")
+    .then(res => res.json())
+    .then(data => {
+      plans.innerHTML = "";
+      data.forEach(p => {
+        plans.innerHTML += `
+          <div class="plan">
+            <h4>${p.title}</h4>
+            <p>Trainer: ${p.trainer.name}</p>
+            <p>Price: ₹${p.price}</p>
+            <button onclick="subscribe('${p._id}')">Subscribe</button>
+          </div>
+        `;
+      });
+    });
+}
+
+loadPlans();
+</script>
+
+</body>
+</html>
